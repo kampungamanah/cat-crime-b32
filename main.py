@@ -43,6 +43,7 @@ def validate_png(data):
     offset = len(PNG_SIGNATURE)
     width = height = None
     saw_iend = False
+    saw_idat = False
     while offset + 8 <= len(data):
         length = struct.unpack(">I", data[offset:offset + 4])[0]
         chunk_type = data[offset + 4:offset + 8]
@@ -58,6 +59,8 @@ def validate_png(data):
             if length < 8:
                 raise ValueError("short PNG IHDR chunk")
             width, height = struct.unpack(">II", payload[:8])
+        elif chunk_type == b"IDAT":
+            saw_idat = True
         elif chunk_type == b"IEND":
             saw_iend = True
             offset = chunk_end + 4
@@ -69,6 +72,8 @@ def validate_png(data):
         raise ValueError("trailing bytes after PNG IEND chunk")
     if width is None:
         raise ValueError("PNG is missing its IHDR chunk")
+    if not saw_idat:
+        raise ValueError("PNG has no IDAT image data")
     return width, height
 
 
