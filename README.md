@@ -33,6 +33,14 @@ and the 1 MiB size gate) and writes them deterministically to
 python3 -P -s main.py
 ```
 
+## Evidence, counted
+
+- 3 blank yellow evidence markers (no numbers, no letters)
+- 3 clear soil paw prints trailing from pot to cat
+- 1 cracked terracotta pot, 1 sprawled houseplant, 1 soil fan
+- 1 soil-caked front leg, 1 cheek smudge, 1 leaf worn as a hat
+- 0 words anywhere in the frame
+
 ## Specs
 
 - Output: `/output/entry.png` (PNG)
