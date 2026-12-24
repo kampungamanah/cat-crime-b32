@@ -24,8 +24,10 @@ pot, soil trail and markers all read at thumbnail size.
 
 `main.py` is a pure-standard-library Python 3 program. The artwork
 ships beside it as `artwork.png`; the program validates the bytes
-(PNG signature, per-chunk CRCs, an IHDR size of exactly 1024x1024,
-and the 1 MiB size gate) and writes them deterministically to
+(PNG signature, per-chunk CRCs, a first-and-only 13-byte IHDR of
+exactly 1024x1024, and the 1 MiB size gate) and writes them
+deterministically and atomically (temp file + rename, so an
+interrupted write never leaves a truncated picture) to
 `/output/entry.png`, falling back to a local `output/entry.png` when
 `/output` is not writable.
 

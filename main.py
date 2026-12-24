@@ -44,6 +44,7 @@ def validate_png(data):
     width = height = None
     saw_iend = False
     saw_idat = False
+    first_chunk = True
     while offset + 8 <= len(data):
         length = struct.unpack(">I", data[offset:offset + 4])[0]
         chunk_type = data[offset + 4:offset + 8]
@@ -56,15 +57,20 @@ def validate_png(data):
         if stored_crc != actual_crc:
             raise ValueError("PNG CRC mismatch in chunk %r" % chunk_type)
         if chunk_type == b"IHDR":
-            if length < 8:
-                raise ValueError("short PNG IHDR chunk")
+            if not first_chunk or width is not None:
+                raise ValueError("PNG IHDR must be the first, only header")
+            if length != 13:
+                raise ValueError("PNG IHDR chunk must be 13 bytes")
             width, height = struct.unpack(">II", payload[:8])
+            if width == 0 or height == 0:
+                raise ValueError("PNG dimensions must be non-zero")
         elif chunk_type == b"IDAT":
             saw_idat = True
         elif chunk_type == b"IEND":
             saw_iend = True
             offset = chunk_end + 4
             break
+        first_chunk = False
         offset = chunk_end + 4
     if not saw_iend:
         raise ValueError("PNG is missing its IEND chunk")
@@ -99,18 +105,37 @@ def output_path():
     return os.path.join(os.getcwd(), "output", "entry.png")
 
 
+def write_atomically(destination, data):
+    """Write via a same-directory temp file, then rename into place.
+
+    A crash or full disk mid-write then leaves any previous entry.png
+    intact instead of a truncated file the grader might read.
+    """
+    directory = os.path.dirname(destination)
+    os.makedirs(directory, exist_ok=True)
+    temporary = destination + ".tmp"
+    try:
+        with open(temporary, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, destination)
+    except OSError:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
 def main():
     data = load_artwork()
     destination = output_path()
     try:
-        os.makedirs(os.path.dirname(destination), exist_ok=True)
-        with open(destination, "wb") as handle:
-            handle.write(data)
+        write_atomically(destination, data)
     except OSError:
         destination = os.path.join(os.getcwd(), "output", "entry.png")
-        os.makedirs(os.path.dirname(destination), exist_ok=True)
-        with open(destination, "wb") as handle:
-            handle.write(data)
+        write_atomically(destination, data)
     print("wrote %s (%d bytes)" % (destination, len(data)))
     return 0
 
